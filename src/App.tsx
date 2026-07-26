@@ -2,15 +2,37 @@ import { useState } from "react";
 import WelcomeScreen from "./screens/WelcomeScreen";
 import ProfilingScreen from "./screens/ProfilingScreen";
 import ProfileResultScreen from "./screens/ProfileResultScreen";
+import ProfileChoiceScreen from "./screens/ProfileChoiceScreen";
 import EmotionSelectScreen from "./screens/EmotionSelectScreen";
 import IntensityScreen from "./screens/IntensityScreen";
 import SkillsScreen from "./screens/SkillsScreen";
 import { Profile } from "./data/dbtData";
 
+const STORAGE_KEY = "dbt_profile";
+
+function loadProfile(): Profile {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "impulsive" || saved === "hypercontrol") return saved;
+  } catch {}
+  return null;
+}
+
+function saveProfile(profile: Profile) {
+  try {
+    if (profile) {
+      localStorage.setItem(STORAGE_KEY, profile);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {}
+}
+
 export type Screen =
   | "welcome"
   | "profiling"
   | "profile-result"
+  | "profile-choice"
   | "emotion-select"
   | "intensity"
   | "skills";
@@ -25,7 +47,7 @@ export interface AppState {
 export default function App() {
   const [state, setState] = useState<AppState>({
     screen: "welcome",
-    profile: null,
+    profile: loadProfile(),
     selectedEmotionId: null,
     intensity: null,
   });
@@ -35,18 +57,38 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleProfileComplete = (profile: Profile) => {
+    saveProfile(profile);
+    navigate("profile-result", { profile });
+  };
+
+  const handleProfileChoice = () => {
+    navigate("profile-choice");
+  };
+
+  const handleProfileSelected = (profile: Profile) => {
+    saveProfile(profile);
+    navigate("emotion-select", { profile });
+  };
+
+  const handleResetProfile = () => {
+    saveProfile(null);
+    navigate("welcome", { profile: null, selectedEmotionId: null, intensity: null });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/20">
       {state.screen === "welcome" && (
         <WelcomeScreen
           onStart={() => navigate("profiling")}
           onSkipProfiling={() => navigate("emotion-select")}
+          onProfileChoice={handleProfileChoice}
           profile={state.profile}
         />
       )}
       {state.screen === "profiling" && (
         <ProfilingScreen
-          onComplete={(profile: Profile) => navigate("profile-result", { profile })}
+          onComplete={handleProfileComplete}
           onBack={() => navigate("welcome")}
         />
       )}
@@ -55,6 +97,12 @@ export default function App() {
           profile={state.profile}
           onContinue={() => navigate("emotion-select")}
           onRedo={() => navigate("profiling")}
+        />
+      )}
+      {state.screen === "profile-choice" && (
+        <ProfileChoiceScreen
+          onSelect={handleProfileSelected}
+          onBack={() => navigate("welcome")}
         />
       )}
       {state.screen === "emotion-select" && (

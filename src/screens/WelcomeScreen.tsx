@@ -3,10 +3,11 @@ import { Profile, getProfileLabel } from "../data/dbtData";
 interface Props {
   onStart: () => void;
   onSkipProfiling: () => void;
+  onProfileChoice: () => void;
   profile: Profile;
 }
 
-export default function WelcomeScreen({ onStart, onSkipProfiling, profile }: Props) {
+export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoice, profile }: Props) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
       <div className="max-w-lg w-full space-y-8 text-center">
@@ -53,6 +54,12 @@ export default function WelcomeScreen({ onStart, onSkipProfiling, profile }: Pro
             className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
           >
             Начать с профилирования
+          </button>
+          <button
+            onClick={onProfileChoice}
+            className="w-full bg-white text-slate-600 font-medium py-3.5 px-6 rounded-2xl border border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all duration-200 text-sm"
+          >
+            Я знаю свой тип →
           </button>
           {profile ? (
             <button
