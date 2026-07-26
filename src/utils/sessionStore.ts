@@ -62,3 +62,17 @@ export function getLastSession() {
   const sessions = loadSessions();
   return sessions.length > 0 ? sessions[0] : null;
 }
+
+export function deleteSession(timestamp: number) {
+  try {
+    const sessions = loadSessions();
+    const filtered = sessions.filter((s) => s.timestamp !== timestamp);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(filtered));
+  } catch {}
+}
+
+export function clearAllSessions() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {}
+}

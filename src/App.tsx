@@ -6,6 +6,7 @@ import ProfileChoiceScreen from "./screens/ProfileChoiceScreen";
 import EmotionSelectScreen from "./screens/EmotionSelectScreen";
 import IntensityScreen from "./screens/IntensityScreen";
 import SkillsScreen from "./screens/SkillsScreen";
+import CalendarScreen from "./screens/CalendarScreen";
 import { Profile } from "./data/dbtData";
 
 const STORAGE_KEY = "dbt_profile";
@@ -35,7 +36,8 @@ export type Screen =
   | "profile-choice"
   | "emotion-select"
   | "intensity"
-  | "skills";
+  | "skills"
+  | "calendar";
 
 export interface AppState {
   screen: Screen;
@@ -86,6 +88,7 @@ export default function App() {
           onStart={() => navigate("profiling")}
           onSkipProfiling={() => navigate("emotion-select")}
           onProfileChoice={handleProfileChoice}
+          onCalendar={() => navigate("calendar")}
           profile={state.profile}
         />
       )}
@@ -126,6 +129,9 @@ export default function App() {
           onBack={() => navigate("emotion-select")}
         />
       )}
+      {state.screen === "calendar" && (
+        <CalendarScreen onNavigate={(screen, params) => navigate(screen as Screen, params)} />
+      )}
       {state.screen === "skills" &&
         state.selectedEmotionId &&
         state.intensity !== null && (
@@ -140,6 +146,7 @@ export default function App() {
             onHome={() =>
               navigate("welcome", { selectedEmotionId: null, intensity: null })
             }
+            onCalendar={() => navigate("calendar")}
           />
         )}
     </div>

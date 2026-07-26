@@ -5,10 +5,11 @@ interface Props {
   onStart: () => void;
   onSkipProfiling: () => void;
   onProfileChoice: () => void;
+  onCalendar: () => void;
   profile: Profile;
 }
 
-export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoice, profile }: Props) {
+export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoice, onCalendar, profile }: Props) {
   const lastSession = getLastSession();
   const lastEmotion = lastSession ? emotions.find((e) => e.id === lastSession.emotionId) : null;
 
@@ -29,6 +30,15 @@ export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoic
             </p>
           </div>
         </div>
+
+        {/* Calendar Button */}
+        <button
+          onClick={onCalendar}
+          className="w-full bg-white text-indigo-600 font-medium py-3.5 px-6 rounded-2xl border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-2"
+        >
+          <span className="text-lg">📅</span>
+          Дневник сессий
+        </button>
 
         {/* Last Session */}
         {lastSession && lastEmotion && (

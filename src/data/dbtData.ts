@@ -551,6 +551,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
   },
   {
     emotionId: "anger",
+    intensityRange: [1, 4],
+    profile: "hypercontrol",
+    skillIds: ["check-the-facts", "observe-describe", "wisemind"],
+    rationale: "Низкая злость + гиперконтроль → исследуйте факты, не подавляйте раздражение.",
+  },
+  {
+    emotionId: "anger",
+    intensityRange: [1, 4],
+    profile: "impulsive",
+    skillIds: ["check-the-facts", "paced-breathing", "wisemind"],
+    rationale: "Низкая злость + импульсивность → проверьте факты, подышите, прежде чем реагировать.",
+  },
+  {
+    emotionId: "anger",
     intensityRange: [5, 7],
     profile: "impulsive",
     skillIds: ["paced-breathing", "stop-skill", "opposite-action"],
@@ -585,6 +599,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
     profile: "both",
     skillIds: ["check-the-facts", "wisemind", "observe-describe"],
     rationale: "Низкая тревога → проверьте, реальна ли угроза.",
+  },
+  {
+    emotionId: "fear",
+    intensityRange: [1, 4],
+    profile: "impulsive",
+    skillIds: ["check-the-facts", "paced-breathing", "wisemind"],
+    rationale: "Низкая тревога + импульсивность → проверьте факты, подышите, успокойте тело.",
+  },
+  {
+    emotionId: "fear",
+    intensityRange: [1, 4],
+    profile: "hypercontrol",
+    skillIds: ["check-the-facts", "flexible-mind", "self-soothe"],
+    rationale: "Низкая тревога + гиперконтроль → проверьте факты и расслабьте контроль.",
   },
   {
     emotionId: "fear",
@@ -625,6 +653,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
   },
   {
     emotionId: "sadness",
+    intensityRange: [1, 4],
+    profile: "impulsive",
+    skillIds: ["observe-describe", "accumulate-positives", "self-soothe"],
+    rationale: "Лёгкая грусть + импульсивность → замечайте чувство и мягко поддерживайте себя.",
+  },
+  {
+    emotionId: "sadness",
+    intensityRange: [1, 4],
+    profile: "hypercontrol",
+    skillIds: ["observe-describe", "open-expression", "accumulate-positives"],
+    rationale: "Лёгкая грусть + гиперконтроль → замечайте и разрешите себе проявить её.",
+  },
+  {
+    emotionId: "sadness",
     intensityRange: [5, 7],
     profile: "impulsive",
     skillIds: ["opposite-action", "self-soothe", "improve"],
@@ -659,6 +701,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
     profile: "both",
     skillIds: ["check-the-facts", "wisemind", "fast"],
     rationale: "Лёгкий стыд → проверьте, заслужен ли он, и вспомните о своих ценностях.",
+  },
+  {
+    emotionId: "shame",
+    intensityRange: [1, 4],
+    profile: "impulsive",
+    skillIds: ["check-the-facts", "fast", "self-soothe"],
+    rationale: "Лёгкий стыд + импульсивность → проверьте факты, вспомните ценности, успокойтесь.",
+  },
+  {
+    emotionId: "shame",
+    intensityRange: [1, 4],
+    profile: "hypercontrol",
+    skillIds: ["self-enquiry", "fast", "check-the-facts"],
+    rationale: "Лёгкий стыд + гиперконтроль → исследуйте убеждения, проверьте факты.",
   },
   {
     emotionId: "shame",
@@ -697,6 +753,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
     skillIds: ["check-the-facts", "opposite-action", "wisemind"],
     rationale: "Отвращение → проверьте факты и попробуйте приблизиться (противоположное действие).",
   },
+  {
+    emotionId: "disgust",
+    intensityRange: [1, 10],
+    profile: "impulsive",
+    skillIds: ["check-the-facts", "opposite-action", "paced-breathing"],
+    rationale: "Отвращение + импульсивность → проверьте факты, подышите, не реагируйте импульсивно.",
+  },
+  {
+    emotionId: "disgust",
+    intensityRange: [1, 10],
+    profile: "hypercontrol",
+    skillIds: ["self-enquiry", "open-expression", "flexible-mind"],
+    rationale: "Отвращение + гиперконтроль → исследуйте свою реакцию, разрешите себе чувствовать.",
+  },
 
   // ── РАДОСТЬ / ЭЙФОРИЯ ──
   {
@@ -705,6 +775,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
     profile: "both",
     skillIds: ["observe-describe", "accumulate-positives", "abc-please"],
     rationale: "Радость → присутствуйте в ней и укрепляйте позитивный опыт.",
+  },
+  {
+    emotionId: "joy",
+    intensityRange: [1, 6],
+    profile: "impulsive",
+    skillIds: ["observe-describe", "accumulate-positives", "wisemind"],
+    rationale: "Радость + импульсивность → присутствуйте в позитиве, не убегайте в следующую эмоцию.",
+  },
+  {
+    emotionId: "joy",
+    intensityRange: [1, 6],
+    profile: "hypercontrol",
+    skillIds: ["open-expression", "social-safety", "accumulate-positives"],
+    rationale: "Радость + гиперконтроль → разрешите себе радоваться и делиться этим с другими.",
   },
   {
     emotionId: "joy",
@@ -759,6 +843,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
     skillIds: ["check-the-facts", "opposite-action", "accumulate-positives"],
     rationale: "Зависть → проверьте мысли, посчитайте свои ресурсы, создавайте своё.",
   },
+  {
+    emotionId: "envy",
+    intensityRange: [1, 10],
+    profile: "impulsive",
+    skillIds: ["check-the-facts", "opposite-action", "problem-solving"],
+    rationale: "Зависть + импульсивность → проверьте факты, действуйте, а не реагируйте.",
+  },
+  {
+    emotionId: "envy",
+    intensityRange: [1, 10],
+    profile: "hypercontrol",
+    skillIds: ["self-enquiry", "open-expression", "accumulate-positives"],
+    rationale: "Зависть + гиперконтроль → исследуйте убеждения 'должен/должна', наполняйте своё.",
+  },
 
   // ── ПУСТОТА / ОНЕМЕНИЕ ──
   {
@@ -800,6 +898,20 @@ export const emotionSkillMappings: EmotionSkillMapping[] = [
   },
   {
     emotionId: "overwhelm",
+    intensityRange: [1, 5],
+    profile: "impulsive",
+    skillIds: ["wisemind", "problem-solving", "paced-breathing"],
+    rationale: "Умеренная перегрузка + импульсивность → мудрый разум и дыхание.",
+  },
+  {
+    emotionId: "overwhelm",
+    intensityRange: [1, 5],
+    profile: "hypercontrol",
+    skillIds: ["wisemind", "problem-solving", "abc-please"],
+    rationale: "Умеренная перегрузка + гиперконтроль → расставьте приоритеты, не застревайте в анализе.",
+  },
+  {
+    emotionId: "overwhelm",
     intensityRange: [6, 10],
     profile: "impulsive",
     skillIds: ["tipp", "stop-skill", "accepts"],
@@ -823,7 +935,8 @@ export function getSkillsForContext(
   intensity: number,
   profile: Profile
 ): { skills: Skill[]; rationale: string } {
-  if (!profile) return { skills: [], rationale: "" };
+  // Если profile === null, используем "both" как fallback
+  const effectiveProfile: "both" | "impulsive" | "hypercontrol" = profile ?? "both";
 
   // Ищем наиболее точный маппинг
   const mappings = emotionSkillMappings.filter(
@@ -831,7 +944,7 @@ export function getSkillsForContext(
       m.emotionId === emotionId &&
       intensity >= m.intensityRange[0] &&
       intensity <= m.intensityRange[1] &&
-      (m.profile === "both" || m.profile === profile)
+      (m.profile === "both" || m.profile === effectiveProfile)
   );
 
   // Если нет — берём общий маппинг
