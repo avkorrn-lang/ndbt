@@ -68,7 +68,6 @@ export default function App() {
       {state.screen === "intensity" && state.selectedEmotionId && (
         <IntensityScreen
           emotionId={state.selectedEmotionId}
-          profile={state.profile}
           onSelect={(intensity: number) => navigate("skills", { intensity })}
           onBack={() => navigate("emotion-select")}
         />

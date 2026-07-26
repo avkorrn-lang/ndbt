@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { emotions, Profile } from "../data/dbtData";
+import { emotions } from "../data/dbtData";
 
 interface Props {
   emotionId: string;
-  profile: Profile;
   onSelect: (intensity: number) => void;
   onBack: () => void;
 }
