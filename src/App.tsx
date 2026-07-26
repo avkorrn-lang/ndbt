@@ -44,6 +44,12 @@ export interface AppState {
   intensity: number | null;
 }
 
+const STEP_MAP: Partial<Record<Screen, { current: number; total: number }>> = {
+  "emotion-select": { current: 1, total: 3 },
+  intensity: { current: 2, total: 3 },
+  skills: { current: 3, total: 3 },
+};
+
 export default function App() {
   const [state, setState] = useState<AppState>({
     screen: "welcome",
@@ -71,10 +77,7 @@ export default function App() {
     navigate("emotion-select", { profile });
   };
 
-  const handleResetProfile = () => {
-    saveProfile(null);
-    navigate("welcome", { profile: null, selectedEmotionId: null, intensity: null });
-  };
+  const steps = STEP_MAP[state.screen];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/20">
@@ -111,11 +114,14 @@ export default function App() {
           onSelect={(emotionId: string) => navigate("intensity", { selectedEmotionId: emotionId })}
           onBack={() => navigate(state.profile ? "profile-result" : "welcome")}
           onReprofiling={() => navigate("profiling")}
+          onProfileChoice={handleProfileChoice}
         />
       )}
       {state.screen === "intensity" && state.selectedEmotionId && (
         <IntensityScreen
           emotionId={state.selectedEmotionId}
+          currentStep={steps?.current ?? 2}
+          totalSteps={steps?.total ?? 3}
           onSelect={(intensity: number) => navigate("skills", { intensity })}
           onBack={() => navigate("emotion-select")}
         />

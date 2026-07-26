@@ -5,6 +5,7 @@ interface Props {
   onSelect: (emotionId: string) => void;
   onBack: () => void;
   onReprofiling: () => void;
+  onProfileChoice: () => void;
 }
 
 export default function EmotionSelectScreen({
@@ -12,6 +13,7 @@ export default function EmotionSelectScreen({
   onSelect,
   onBack,
   onReprofiling,
+  onProfileChoice,
 }: Props) {
   const primaryEmotions = emotions.filter((e) => e.category === "primary");
   const secondaryEmotions = emotions.filter((e) => e.category === "secondary");
@@ -42,12 +44,20 @@ export default function EmotionSelectScreen({
                 {getProfileLabel(profile)}
               </span>
             </div>
-            <button
-              onClick={onReprofiling}
-              className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
-            >
-              Изменить
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={onProfileChoice}
+                className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+              >
+                Вручную
+              </button>
+              <button
+                onClick={onReprofiling}
+                className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
+              >
+                Пройти заново
+              </button>
+            </div>
           </div>
         ) : (
           <div className="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">

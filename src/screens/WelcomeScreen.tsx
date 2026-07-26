@@ -1,4 +1,5 @@
-import { Profile, getProfileLabel } from "../data/dbtData";
+import { Profile, getProfileLabel, emotions } from "../data/dbtData";
+import { getLastSession } from "../utils/sessionStore";
 
 interface Props {
   onStart: () => void;
@@ -8,6 +9,9 @@ interface Props {
 }
 
 export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoice, profile }: Props) {
+  const lastSession = getLastSession();
+  const lastEmotion = lastSession ? emotions.find((e) => e.id === lastSession.emotionId) : null;
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
       <div className="max-w-lg w-full space-y-8 text-center">
@@ -25,6 +29,27 @@ export default function WelcomeScreen({ onStart, onSkipProfiling, onProfileChoic
             </p>
           </div>
         </div>
+
+        {/* Last Session */}
+        {lastSession && lastEmotion && (
+          <div className="bg-white/90 backdrop-blur rounded-2xl p-4 shadow-sm border border-indigo-100 text-left">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
+              Последняя сессия
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="text-3xl">{lastEmotion.emoji}</span>
+              <div className="flex-1">
+                <div className="font-medium text-slate-800 text-sm">
+                  {lastEmotion.name} · {lastSession.intensity}/10
+                </div>
+                <div className="text-xs text-slate-500">
+                  Отработано {lastSession.practicedSkills.length} навык(ов) ·{" "}
+                  {lastSession.profile ? getProfileLabel(lastSession.profile) : "Без профиля"}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Description */}
         <div className="bg-white/80 backdrop-blur rounded-2xl p-6 shadow-sm border border-slate-100 text-left space-y-4">

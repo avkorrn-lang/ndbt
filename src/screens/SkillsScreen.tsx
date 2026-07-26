@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   emotions,
   Profile,
@@ -8,6 +8,11 @@ import {
   moduleIcons,
   getProfileLabel,
 } from "../data/dbtData";
+import {
+  saveSession,
+  saveSkillFeedback,
+  type SessionEntry,
+} from "../utils/sessionStore";
 
 interface Props {
   emotionId: string;
@@ -36,10 +41,27 @@ export default function SkillsScreen({
 }: Props) {
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
   const [practicedSkills, setPracticedSkills] = useState<Set<string>>(new Set());
+  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [showEvaluation, setShowEvaluation] = useState(false);
+
+  // Auto-save session on mount
+  useEffect(() => {
+    const entry: SessionEntry = {
+      timestamp: Date.now(),
+      profile,
+      emotionId,
+      intensity,
+      practicedSkills: [],
+      feedback: [],
+    };
+    saveSession(entry);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const emotion = emotions.find((e) => e.id === emotionId);
   const { skills, rationale } = getSkillsForContext(emotionId, intensity, profile);
   const intensityBadge = getIntensityBadge(intensity);
+  const allPracticed = skills.length > 0 && practicedSkills.size === skills.length;
 
   const handleToggle = (skillId: string) => {
     setExpandedSkill(expandedSkill === skillId ? null : skillId);
@@ -55,6 +77,11 @@ export default function SkillsScreen({
       }
       return next;
     });
+  };
+
+  const handleFeedback = (skillId: string, rating: number) => {
+    setRatings((prev) => ({ ...prev, [skillId]: rating }));
+    saveSkillFeedback(emotionId, intensity, skillId, rating);
   };
 
   if (!emotion) return null;
@@ -73,6 +100,10 @@ export default function SkillsScreen({
           <div>
             <h1 className="text-xl font-bold text-slate-900">Ваши навыки</h1>
             <p className="text-sm text-slate-500">Подобрано под вашу ситуацию</p>
+          </div>
+          {/* Breadcrumb */}
+          <div className="ml-auto flex items-center gap-1 text-xs text-slate-400">
+            <span className="text-indigo-600 font-medium">🧭 3/3</span>
           </div>
         </div>
 
@@ -125,8 +156,10 @@ export default function SkillsScreen({
                 index={index}
                 isExpanded={expandedSkill === skill.id}
                 isPracticed={practicedSkills.has(skill.id)}
+                skillRating={ratings[skill.id]}
                 onToggle={() => handleToggle(skill.id)}
                 onPracticed={() => handlePracticed(skill.id)}
+                onFeedback={(rating) => handleFeedback(skill.id, rating)}
               />
             ))}
           </div>
@@ -144,6 +177,60 @@ export default function SkillsScreen({
             <p className="text-emerald-800 text-sm font-medium">
               ✅ Вы отработали {practicedSkills.size} из {skills.length} техник. Отличная работа!
             </p>
+            {allPracticed && !showEvaluation && (
+              <button
+                onClick={() => setShowEvaluation(true)}
+                className="mt-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold py-2.5 px-5 rounded-xl text-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+              >
+                Завершить сессию и оценить
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Self-Evaluation Modal */}
+        {showEvaluation && (
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+              <h2 className="text-lg font-bold text-slate-900 text-center">
+                Как вам эти техники?
+              </h2>
+              <p className="text-sm text-slate-500 text-center">
+                Оцените каждый навык от 1 до 5
+              </p>
+              <div className="space-y-4">
+                {skills.map((skill) => (
+                  <div key={skill.id} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-slate-700">
+                        {skill.name}
+                      </span>
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            onClick={() => handleFeedback(skill.id, star)}
+                            className={`w-8 h-8 rounded-full text-sm transition-all duration-100 ${
+                              (ratings[skill.id] || 0) >= star
+                                ? "bg-amber-400 text-white scale-110"
+                                : "bg-slate-100 text-slate-400 hover:bg-slate-200"
+                            }`}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                onClick={onNewSession}
+                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-3 px-4 rounded-xl hover:shadow-md active:scale-[0.98] transition-all duration-200"
+              >
+                Завершить сессию
+              </button>
+            </div>
           </div>
         )}
 
@@ -194,16 +281,21 @@ function SkillCard({
   index,
   isExpanded,
   isPracticed,
+  skillRating,
   onToggle,
   onPracticed,
+  onFeedback,
 }: {
   skill: Skill;
   index: number;
   isExpanded: boolean;
   isPracticed: boolean;
+  skillRating?: number;
   onToggle: () => void;
   onPracticed: () => void;
+  onFeedback: (rating: number) => void;
 }) {
+  const isRated = typeof skillRating === "number";
   return (
     <div
       className={`bg-white rounded-2xl border-2 shadow-sm transition-all duration-200 overflow-hidden ${
@@ -302,6 +394,25 @@ function SkillCard({
           >
             {isPracticed ? "✅ Выполнено! Нажмите, чтобы отменить" : "Отметить как выполненное"}
           </button>
+
+          {/* Quick Rating — shown only after marking as practiced */}
+          {isPracticed && !isRated && (
+            <div className="flex items-center gap-2 justify-center pt-1">
+              <span className="text-xs text-slate-400">Помогло?</span>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFeedback(star);
+                  }}
+                  className="text-lg transition-all duration-100 hover:scale-110"
+                >
+                  ☆
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

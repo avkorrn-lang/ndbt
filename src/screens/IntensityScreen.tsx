@@ -3,6 +3,8 @@ import { emotions } from "../data/dbtData";
 
 interface Props {
   emotionId: string;
+  currentStep: number;
+  totalSteps: number;
   onSelect: (intensity: number) => void;
   onBack: () => void;
 }
@@ -31,7 +33,7 @@ function getBarColor(value: number): string {
   return "from-red-400 to-red-500";
 }
 
-export default function IntensityScreen({ emotionId, onSelect, onBack }: Props) {
+export default function IntensityScreen({ emotionId, currentStep, totalSteps, onSelect, onBack }: Props) {
   const [intensity, setIntensity] = useState<number>(5);
   const emotion = emotions.find((e) => e.id === emotionId);
   const { label, color, description } = getIntensityLabel(intensity);
@@ -54,6 +56,10 @@ export default function IntensityScreen({ emotionId, onSelect, onBack }: Props) 
           <div>
             <h1 className="text-xl font-bold text-slate-900">Насколько сильно?</h1>
             <p className="text-sm text-slate-500">Оцените интенсивность</p>
+          </div>
+          {/* Breadcrumb */}
+          <div className="ml-auto flex items-center gap-1 text-xs text-slate-400">
+            <span className={currentStep >= 1 ? "text-indigo-600 font-medium" : ""}>🧭 {currentStep}/{totalSteps}</span>
           </div>
         </div>
 
@@ -108,6 +114,26 @@ export default function IntensityScreen({ emotionId, onSelect, onBack }: Props) 
             <div className="flex justify-between text-xs text-slate-400">
               <span>1 — едва заметно</span>
               <span>10 — максимум</span>
+            </div>
+          </div>
+
+          {/* Quick Select Buttons */}
+          <div className="pt-2">
+            <p className="text-xs text-slate-500 mb-2 text-center">Быстрый выбор:</p>
+            <div className="flex gap-1.5 justify-center">
+              {[1,2,3,4,5,6,7,8,9,10].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setIntensity(n)}
+                  className={`w-8 h-8 rounded-full text-xs font-bold transition-all duration-100 ${
+                    intensity === n
+                      ? "bg-indigo-600 text-white shadow-md scale-110"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
             </div>
           </div>
 
