@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTheme } from "./hooks/useTheme";
+import Layout from "./components/layout/Layout";
 import WelcomeScreen from "./screens/WelcomeScreen";
 import ProfilingScreen from "./screens/ProfilingScreen";
 import ProfileResultScreen from "./screens/ProfileResultScreen";
@@ -6,6 +8,7 @@ import ProfileChoiceScreen from "./screens/ProfileChoiceScreen";
 import EmotionSelectScreen from "./screens/EmotionSelectScreen";
 import IntensityScreen from "./screens/IntensityScreen";
 import SkillsScreen from "./screens/SkillsScreen";
+import SkillsLibraryScreen from "./screens/SkillsLibraryScreen";
 import CalendarScreen from "./screens/CalendarScreen";
 import { Profile } from "./data/dbtData";
 
@@ -37,6 +40,7 @@ export type Screen =
   | "emotion-select"
   | "intensity"
   | "skills"
+  | "skills-library"
   | "calendar";
 
 export interface AppState {
@@ -46,13 +50,9 @@ export interface AppState {
   intensity: number | null;
 }
 
-const STEP_MAP: Partial<Record<Screen, { current: number; total: number }>> = {
-  "emotion-select": { current: 1, total: 3 },
-  intensity: { current: 2, total: 3 },
-  skills: { current: 3, total: 3 },
-};
-
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
+
   const [state, setState] = useState<AppState>({
     screen: "welcome",
     profile: loadProfile(),
@@ -70,71 +70,69 @@ export default function App() {
     navigate("profile-result", { profile });
   };
 
-  const handleProfileChoice = () => {
-    navigate("profile-choice");
-  };
-
   const handleProfileSelected = (profile: Profile) => {
     saveProfile(profile);
     navigate("emotion-select", { profile });
   };
 
-  const steps = STEP_MAP[state.screen];
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-purple-50/20">
-      {state.screen === "welcome" && (
-        <WelcomeScreen
-          onStart={() => navigate("profiling")}
-          onSkipProfiling={() => navigate("emotion-select")}
-          onProfileChoice={handleProfileChoice}
-          onCalendar={() => navigate("calendar")}
-          profile={state.profile}
-        />
-      )}
-      {state.screen === "profiling" && (
-        <ProfilingScreen
-          onComplete={handleProfileComplete}
-          onBack={() => navigate("welcome")}
-        />
-      )}
-      {state.screen === "profile-result" && (
-        <ProfileResultScreen
-          profile={state.profile}
-          onContinue={() => navigate("emotion-select")}
-          onRedo={() => navigate("profiling")}
-        />
-      )}
-      {state.screen === "profile-choice" && (
-        <ProfileChoiceScreen
-          onSelect={handleProfileSelected}
-          onBack={() => navigate("welcome")}
-        />
-      )}
-      {state.screen === "emotion-select" && (
-        <EmotionSelectScreen
-          profile={state.profile}
-          onSelect={(emotionId: string) => navigate("intensity", { selectedEmotionId: emotionId })}
-          onBack={() => navigate(state.profile ? "profile-result" : "welcome")}
-          onReprofiling={() => navigate("profiling")}
-          onProfileChoice={handleProfileChoice}
-        />
-      )}
-      {state.screen === "intensity" && state.selectedEmotionId && (
-        <IntensityScreen
-          emotionId={state.selectedEmotionId}
-          currentStep={steps?.current ?? 2}
-          totalSteps={steps?.total ?? 3}
-          onSelect={(intensity: number) => navigate("skills", { intensity })}
-          onBack={() => navigate("emotion-select")}
-        />
-      )}
-      {state.screen === "calendar" && (
-        <CalendarScreen onNavigate={(screen, params) => navigate(screen as Screen, params)} />
-      )}
-      {state.screen === "skills" &&
-        state.selectedEmotionId &&
-        state.intensity !== null && (
+  const renderScreen = () => {
+    switch (state.screen) {
+      case "welcome":
+        return (
+          <WelcomeScreen
+            onStart={() => navigate("profiling")}
+            onSkipProfiling={() => navigate("emotion-select")}
+            onProfileChoice={() => navigate("profile-choice")}
+            onCalendar={() => navigate("calendar")}
+            profile={state.profile}
+          />
+        );
+      case "profiling":
+        return (
+          <ProfilingScreen
+            onComplete={handleProfileComplete}
+            onBack={() => navigate("welcome")}
+          />
+        );
+      case "profile-result":
+        return (
+          <ProfileResultScreen
+            profile={state.profile}
+            onContinue={() => navigate("emotion-select")}
+            onRedo={() => navigate("profiling")}
+          />
+        );
+      case "profile-choice":
+        return (
+          <ProfileChoiceScreen
+            onSelect={handleProfileSelected}
+            onBack={() => navigate("welcome")}
+          />
+        );
+      case "emotion-select":
+        return (
+          <EmotionSelectScreen
+            profile={state.profile}
+            onSelect={(emotionId: string) => navigate("intensity", { selectedEmotionId: emotionId })}
+            onBack={() => navigate(state.profile ? "profile-result" : "welcome")}
+            onReprofiling={() => navigate("profiling")}
+            onProfileChoice={() => navigate("profile-choice")}
+          />
+        );
+      case "intensity":
+        if (!state.selectedEmotionId) return null;
+        return (
+          <IntensityScreen
+            emotionId={state.selectedEmotionId}
+            currentStep={2}
+            totalSteps={3}
+            onSelect={(intensity: number) => navigate("skills", { intensity })}
+            onBack={() => navigate("emotion-select")}
+          />
+        );
+      case "skills":
+        if (!state.selectedEmotionId || state.intensity === null) return null;
+        return (
           <SkillsScreen
             emotionId={state.selectedEmotionId}
             intensity={state.intensity}
@@ -148,7 +146,26 @@ export default function App() {
             }
             onCalendar={() => navigate("calendar")}
           />
-        )}
-    </div>
+        );
+      case "skills-library":
+        return <SkillsLibraryScreen />;
+      case "calendar":
+        return (
+          <CalendarScreen onNavigate={(s, params) => navigate(s as Screen, params)} />
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Layout
+      currentScreen={state.screen}
+      onNavigate={(s) => navigate(s as Screen)}
+      theme={theme}
+      onToggleTheme={toggleTheme}
+    >
+      {renderScreen()}
+    </Layout>
   );
 }

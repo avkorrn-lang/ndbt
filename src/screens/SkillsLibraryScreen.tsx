@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { skills, type Skill } from "../data/dbtData";
+import { skills, type Skill, moduleIcons } from "../data/dbtData";
 import Card from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
@@ -13,17 +13,17 @@ const moduleLabels: Record<string, string> = {
   "ro-dbt": "RO-ДБТ",
 };
 
-const moduleBadgeVariants: Record<string, "info" | "warning" | "accent" | "success" | "error"> = {
-  mindfulness: "info",
-  distress: "warning",
-  emotion: "accent",
-  interpersonal: "success",
-  "ro-dbt": "error",
+const moduleColors: Record<string, string> = {
+  mindfulness: "#3b82f6",
+  distress: "#ef4444",
+  emotion: "#f59e0b",
+  interpersonal: "#22c55e",
+  "ro-dbt": "#8b5cf6",
 };
 
 const profileLabels: Record<string, string> = {
   both: "Для всех",
-  impulsive: "Импульсивный тип",
+  impulsive: "Импульсивный",
   hypercontrol: "Гиперконтроль",
 };
 
@@ -49,7 +49,6 @@ export default function SkillsLibraryScreen() {
     return list;
   }, [search, selectedModule]);
 
-  // Group by module
   const grouped = useMemo(() => {
     const map = new Map<string, Skill[]>();
     for (const s of filteredSkills) {
@@ -63,19 +62,16 @@ export default function SkillsLibraryScreen() {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1
-          className="text-2xl font-bold mb-1"
-          style={{ color: "var(--color-text)" }}
-        >
+        <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--color-text)" }}>
           📚 Библиотека навыков
         </h1>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "0.9rem" }}>
-          Полный каталог всех ДБТ и RO-ДБТ навыков с пошаговыми инструкциями
+          Полный каталог всех ДБТ и RO-ДБТ техник с пошаговыми инструкциями
         </p>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="flex-1 relative">
           <span
             className="absolute left-3 top-1/2 -translate-y-1/2 text-base pointer-events-none select-none"
@@ -96,100 +92,99 @@ export default function SkillsLibraryScreen() {
             }}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(moduleLabels).map(([key, label]) => (
+      </div>
+
+      {/* Module filter chips */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        {Object.entries(moduleLabels).map(([key, label]) => {
+          const isActive = selectedModule === key;
+          const color = moduleColors[key] || "#6366f1";
+          return (
             <button
               key={key}
-              onClick={() =>
-                setSelectedModule(selectedModule === key ? null : key)
-              }
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200`}
+              onClick={() => setSelectedModule(selectedModule === key ? null : key)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 hover-lift"
               style={{
-                backgroundColor:
-                  selectedModule === key
-                    ? "var(--color-primary)"
-                    : "var(--color-surface)",
-                color:
-                  selectedModule === key
-                    ? "#ffffff"
-                    : "var(--color-text-secondary)",
-                border: `1px solid ${
-                  selectedModule === key
-                    ? "var(--color-primary)"
-                    : "var(--color-border)"
-                }`,
+                backgroundColor: isActive ? color + "18" : "var(--color-surface)",
+                color: isActive ? color : "var(--color-text-secondary)",
+                border: `1.5px solid ${isActive ? color : "var(--color-border)"}`,
               }}
             >
+              <span>{moduleIcons[key]}</span>
               {label}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {/* Count */}
-      <p
-        className="text-sm mb-4"
-        style={{ color: "var(--color-text-tertiary)" }}
-      >
-        Найдено навыков: {filteredSkills.length}
+      <p className="text-sm mb-5" style={{ color: "var(--color-text-tertiary)" }}>
+        Найдено навыков: <strong style={{ color: "var(--color-text)" }}>{filteredSkills.length}</strong>
       </p>
 
-      {/* Skill List grouped by module */}
-      <div className="space-y-6">
+      {/* Skills Grid — grouped by module */}
+      <div className="space-y-8">
         {Array.from(grouped.entries()).map(([module, moduleSkills], mi) => (
           <div key={module}>
             <div className="flex items-center gap-2 mb-3">
-              <Badge variant={moduleBadgeVariants[module] || "default"} size="md">
+              <span className="w-2 h-2 rounded-full flex-shrink-0"
+                style={{ backgroundColor: moduleColors[module] || "#6366f1" }}
+              />
+              <h3 className="text-sm font-semibold" style={{ color: "var(--color-text)" }}>
                 {moduleLabels[module] || module}
-              </Badge>
-              <span
-                className="text-xs"
-                style={{ color: "var(--color-text-tertiary)" }}
-              >
-                {moduleSkills.length} навыков
+              </h3>
+              <span className="text-xs" style={{ color: "var(--color-text-tertiary)" }}>
+                {moduleSkills.length}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {moduleSkills.map((skill, si) => (
-                <Card
+                <button
                   key={skill.id}
-                  className="cursor-pointer animate-fade-in-up"
-                  style={{ animationDelay: `${mi * 0.1 + si * 0.03}s` }}
                   onClick={() => setSelectedSkill(skill)}
+                  className="w-full text-left p-4 rounded-xl border transition-all duration-250 hover-lift group animate-fade-in-up"
+                  style={{
+                    backgroundColor: "var(--color-surface)",
+                    borderColor: "var(--color-border)",
+                    boxShadow: "var(--shadow-sm)",
+                    animationDelay: `${mi * 0.1 + si * 0.04}s`,
+                  }}
                 >
-                  <div className="flex items-start justify-between mb-2">
-                    <h3
-                      className="font-semibold text-sm text-balance"
-                      style={{ color: "var(--color-text)" }}
-                    >
-                      {skill.name}
-                    </h3>
+                  {/* Top row: icons + module */}
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0 transition-transform duration-250 group-hover:scale-110"
+                        style={{ backgroundColor: (moduleColors[module] || "#6366f1") + "14" }}
+                      >
+      {moduleIcons[module]}
+                      </span>
+                      <h4 className="font-semibold text-sm" style={{ color: "var(--color-text)" }}>
+                        {skill.name}
+                      </h4>
+                    </div>
                     <span
-                      className="text-xs px-1.5 py-0.5 rounded-md font-medium"
+                      className="text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0"
                       style={{
                         backgroundColor: "var(--color-primary-light)",
                         color: "var(--color-primary)",
-                        border: "1px solid var(--color-primary)",
                       }}
                     >
                       {profileLabels[skill.profile]}
                     </span>
                   </div>
-                  <p
-                    className="text-xs leading-relaxed"
-                    style={{ color: "var(--color-text-secondary)" }}
-                  >
+
+                  <p className="text-xs leading-relaxed pr-1" style={{ color: "var(--color-text-secondary)" }}>
                     {skill.shortDescription}
                   </p>
+
                   {skill.duration && (
-                    <p
-                      className="text-xs mt-2 flex items-center gap-1"
-                      style={{ color: "var(--color-text-tertiary)" }}
-                    >
+                    <p className="text-xs mt-2 flex items-center gap-1" style={{ color: "var(--color-text-tertiary)" }}>
                       ⏱ {skill.duration}
                     </p>
                   )}
-                </Card>
+                </button>
               ))}
             </div>
           </div>
@@ -198,10 +193,7 @@ export default function SkillsLibraryScreen() {
 
       {/* Empty state */}
       {filteredSkills.length === 0 && (
-        <div
-          className="text-center py-16 animate-fade-in-up"
-          style={{ color: "var(--color-text-tertiary)" }}
-        >
+        <div className="text-center py-16 animate-fade-in-up" style={{ color: "var(--color-text-tertiary)" }}>
           <p className="text-4xl mb-3">📭</p>
           <p className="text-lg font-medium">Ничего не найдено</p>
           <p className="text-sm mt-1">Попробуйте изменить фильтры или поисковый запрос</p>
@@ -209,46 +201,31 @@ export default function SkillsLibraryScreen() {
       )}
 
       {/* Skill Detail Modal */}
-      <Modal
-        open={!!selectedSkill}
-        onClose={() => setSelectedSkill(null)}
-        title={selectedSkill?.name}
-      >
+      <Modal open={!!selectedSkill} onClose={() => setSelectedSkill(null)} title={selectedSkill?.name}>
         {selectedSkill && (
           <div className="space-y-4">
             {/* Meta */}
             <div className="flex flex-wrap gap-2">
-              <Badge variant={moduleBadgeVariants[selectedSkill.module] || "default"}>
-                {selectedSkill.moduleLabel}
+              <Badge variant="default">
+                {moduleIcons[selectedSkill.module]} {selectedSkill.moduleLabel}
               </Badge>
               <Badge variant="default">{profileLabels[selectedSkill.profile]}</Badge>
-              {selectedSkill.duration && (
-                <Badge variant="default">⏱ {selectedSkill.duration}</Badge>
-              )}
+              {selectedSkill.duration && <Badge variant="default">⏱ {selectedSkill.duration}</Badge>}
             </div>
 
             {/* Description */}
             <div>
-              <h4
-                className="text-sm font-semibold mb-1.5"
-                style={{ color: "var(--color-text)" }}
-              >
+              <h4 className="text-sm font-semibold mb-1.5" style={{ color: "var(--color-text)" }}>
                 Описание
               </h4>
-              <p
-                className="text-sm leading-relaxed"
-                style={{ color: "var(--color-text-secondary)" }}
-              >
+              <p className="text-sm leading-relaxed" style={{ color: "var(--color-text-secondary)" }}>
                 {selectedSkill.fullDescription}
               </p>
             </div>
 
             {/* Steps */}
             <div>
-              <h4
-                className="text-sm font-semibold mb-2"
-                style={{ color: "var(--color-text)" }}
-              >
+              <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--color-text)" }}>
                 Пошаговая инструкция
               </h4>
               <div className="space-y-0">
@@ -273,10 +250,7 @@ export default function SkillsLibraryScreen() {
                     >
                       {i + 1}
                     </span>
-                    <p
-                      className="text-sm leading-relaxed pt-0.5"
-                      style={{ color: "var(--color-text-secondary)" }}
-                    >
+                    <p className="text-sm leading-relaxed pt-0.5" style={{ color: "var(--color-text-secondary)" }}>
                       {step}
                     </p>
                   </div>
@@ -295,28 +269,17 @@ export default function SkillsLibraryScreen() {
               >
                 <span className="text-lg flex-shrink-0 mt-0.5">💡</span>
                 <div>
-                  <h4
-                    className="text-sm font-semibold mb-0.5"
-                    style={{ color: "var(--color-text)" }}
-                  >
+                  <h4 className="text-sm font-semibold mb-0.5" style={{ color: "var(--color-text)" }}>
                     Совет
                   </h4>
-                  <p
-                    className="text-sm leading-relaxed"
-                    style={{ color: "var(--color-text-secondary)" }}
-                  >
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--color-text-secondary)" }}>
                     {selectedSkill.tip}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Close */}
-            <Button
-              variant="secondary"
-              className="w-full mt-4"
-              onClick={() => setSelectedSkill(null)}
-            >
+            <Button variant="secondary" className="w-full mt-4" onClick={() => setSelectedSkill(null)}>
               Закрыть
             </Button>
           </div>

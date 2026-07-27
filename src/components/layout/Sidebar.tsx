@@ -9,12 +9,10 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { id: "welcome", label: "Главная", icon: "🏠", color: "#6366f1" },
-  { id: "emotion", label: "Эмоции", icon: "🎭", color: "#f59e0b" },
-  { id: "intensity", label: "Интенсивность", icon: "📊", color: "#ef4444" },
-  { id: "skills", label: "Навыки", icon: "🧠", color: "#8b5cf6" },
-  { id: "profile", label: "Профилирование", icon: "🧩", color: "#06b6d4" },
+  { id: "skills-library", label: "Библиотека навыков", icon: "📚", color: "#f97316" },
+  { id: "emotion-select", label: "Начать практику", icon: "🎭", color: "#f59e0b" },
+  { id: "profile-choice", label: "Мой профиль", icon: "🧩", color: "#06b6d4" },
   { id: "calendar", label: "Календарь", icon: "📅", color: "#10b981" },
-  { id: "library", label: "Библиотека", icon: "📚", color: "#f97316" },
 ];
 
 interface SidebarProps {
