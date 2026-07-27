@@ -1,4 +1,7 @@
 import { Profile, getProfileLabel, getProfileDescription } from "../data/dbtData";
+import Card from "../components/ui/Card";
+import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 
 interface Props {
   profile: Profile;
@@ -9,10 +12,8 @@ interface Props {
 const profileConfig = {
   impulsive: {
     icon: "🌊",
-    gradient: "from-orange-500 to-red-500",
-    bgGradient: "from-orange-50 to-red-50",
-    border: "border-orange-200",
-    badge: "bg-orange-100 text-orange-800 border-orange-200",
+    gradient: "linear-gradient(135deg, #f97316, #ef4444)",
+    badge: "info" as const,
     traits: [
       "Интенсивные эмоциональные реакции",
       "Стремление действовать немедленно",
@@ -26,14 +27,11 @@ const profileConfig = {
       "Навыки кризисного выживания",
     ],
     note: "Стандартный протокол ДБТ разработан именно для людей с интенсивными эмоциями. Вы в правильном месте.",
-    color: "text-orange-700",
   },
   hypercontrol: {
     icon: "🏔️",
-    gradient: "from-indigo-500 to-purple-600",
-    bgGradient: "from-indigo-50 to-purple-50",
-    border: "border-indigo-200",
-    badge: "bg-indigo-100 text-indigo-800 border-indigo-200",
+    gradient: "linear-gradient(135deg, #6366f1, #8b5cf6)",
+    badge: "error" as const,
     traits: [
       "Тщательный самоконтроль и планирование",
       "Склонность подавлять эмоции",
@@ -47,7 +45,6 @@ const profileConfig = {
       "Самоисследование с любопытством",
     ],
     note: "Радикально открытый ДБТ (RO-ДБТ) создан специально для людей с гиперконтролем. Здесь вас поймут.",
-    color: "text-indigo-700",
   },
 };
 
@@ -56,87 +53,93 @@ export default function ProfileResultScreen({ profile, onContinue, onRedo }: Pro
   const config = profileConfig[profile];
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12">
-      <div className="max-w-lg w-full space-y-6">
-        {/* Result Card */}
+    <div>
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
         <div
-          className={`bg-gradient-to-br ${config.bgGradient} rounded-2xl p-6 border ${config.border} space-y-5`}
+          className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0"
+          style={{ background: config.gradient, boxShadow: "var(--shadow-lg)" }}
+        >{config.icon}</div>
+        <div>
+          <Badge variant={config.badge} size="md">Ваш профиль</Badge>
+          <h1 className="text-2xl font-bold mt-1" style={{ color: "var(--color-text)" }}>
+            {getProfileLabel(profile)}
+          </h1>
+        </div>
+      </div>
+
+      <Card className="mb-4 animate-fade-in-up">
+        <p className="text-sm leading-relaxed" style={{ color: "var(--color-text-secondary)" }}>
+          {getProfileDescription(profile)}
+        </p>
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        {/* Traits */}
+        <Card className="animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
+          <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--color-text-tertiary)" }}>
+            Характерные черты
+          </h3>
+          <ul className="space-y-2">
+            {config.traits.map((t, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm" style={{ color: "var(--color-text-secondary)" }}>
+                <span style={{ color: "var(--color-text-tertiary)" }}>•</span>{t}
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        {/* Focus */}
+        <Card className="animate-fade-in-up" style={{ animationDelay: "0.2s" }}>
+          <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--color-text-tertiary)" }}>
+            Фокус работы в ДБТ
+          </h3>
+          <ul className="space-y-2">
+            {config.focus.map((f, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm" style={{ color: "var(--color-text)" }}>
+                <span style={{ color: "var(--color-primary)" }}>✓</span>{f}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      {/* Note */}
+      <Card className="mb-4 text-center animate-fade-in-up">
+        <p className="text-sm italic" style={{ color: "var(--color-text-secondary)" }}>
+          💡 {config.note}
+        </p>
+      </Card>
+
+      {/* Disclaimer */}
+      <div
+        className="rounded-xl p-4 text-center text-xs mb-4 animate-fade-in-up"
+        style={{
+          backgroundColor: "var(--color-surface-secondary)",
+          color: "var(--color-text-tertiary)",
+        }}
+      >
+        Это упрощённое профилирование. Точный диагноз ставит специалист. Результат может меняться.
+      </div>
+
+      {/* Buttons */}
+      <div className="space-y-3 animate-fade-in-up">
+        <Button
+          variant="primary"
+          size="lg"
+          className="w-full"
+          onClick={onContinue}
         >
-          <div className="text-center space-y-2">
-            <div className="text-5xl mb-3">{config.icon}</div>
-            <span
-              className={`inline-block text-xs font-semibold px-3 py-1 rounded-full border ${config.badge}`}
-            >
-              Ваш профиль
-            </span>
-            <h2
-              className={`text-2xl font-bold ${config.color} mt-2`}
-            >
-              {getProfileLabel(profile)}
-            </h2>
-            <p className="text-slate-600 text-sm leading-relaxed">
-              {getProfileDescription(profile)}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            {/* Traits */}
-            <div className="bg-white/70 rounded-xl p-4">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-                Характерные черты
-              </h3>
-              <ul className="space-y-2">
-                {config.traits.map((t, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                    <span className="text-slate-400 mt-0.5">•</span>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Focus */}
-            <div className="bg-white/70 rounded-xl p-4">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-                Фокус работы в ДБТ
-              </h3>
-              <ul className="space-y-2">
-                {config.focus.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                    <span className={`${config.color} mt-0.5 font-bold`}>✓</span>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* Note */}
-          <div className="bg-white/60 rounded-xl p-4 text-center">
-            <p className="text-sm text-slate-600 italic">{config.note}</p>
-          </div>
-        </div>
-
-        {/* Disclaimer */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-500 text-center">
-          Это упрощённое профилирование. Точный диагноз ставит специалист. Результат может меняться.
-        </div>
-
-        {/* Buttons */}
-        <div className="space-y-3">
-          <button
-            onClick={onContinue}
-            className={`w-full bg-gradient-to-r ${config.gradient} text-white font-semibold py-4 px-6 rounded-2xl shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200`}
-          >
-            Выбрать эмоцию →
-          </button>
-          <button
-            onClick={onRedo}
-            className="w-full bg-white text-slate-600 font-medium py-3.5 px-6 rounded-2xl border border-slate-200 hover:bg-slate-50 transition-all duration-200 text-sm"
-          >
-            Пройти заново
-          </button>
-        </div>
+          Выбрать эмоцию →
+        </Button>
+        <Button
+          variant="ghost"
+          size="md"
+          className="w-full"
+          onClick={onRedo}
+        >
+          Пройти заново
+        </Button>
       </div>
     </div>
   );

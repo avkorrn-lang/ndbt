@@ -5,7 +5,6 @@ import {
   Profile,
   Skill,
   getSkillsForContext,
-  moduleColors,
   moduleIcons,
   getProfileLabel,
 } from "../data/dbtData";
@@ -15,6 +14,9 @@ import {
   type SessionEntry,
 } from "../utils/sessionStore";
 import { getFavorites, toggleFavorite } from "../utils/favoritesStore";
+import Button from "../components/ui/Button";
+import Card from "../components/ui/Card";
+import Badge from "../components/ui/Badge";
 
 interface Props {
   emotionId: string;
@@ -26,15 +28,14 @@ interface Props {
   onCalendar?: () => void;
 }
 
-function getIntensityBadge(intensity: number): { label: string; color: string } {
-  if (intensity <= 2) return { label: `${intensity}/10 — Очень слабо`, color: "bg-green-100 text-green-700" };
-  if (intensity <= 4) return { label: `${intensity}/10 — Слабо`, color: "bg-lime-100 text-lime-700" };
-  if (intensity <= 6) return { label: `${intensity}/10 — Умеренно`, color: "bg-amber-100 text-amber-700" };
-  if (intensity <= 8) return { label: `${intensity}/10 — Сильно`, color: "bg-orange-100 text-orange-700" };
-  return { label: `${intensity}/10 — Крайне сильно`, color: "bg-red-100 text-red-700" };
+function getIntensitySign(intensity: number): { label: string; color: string } {
+  if (intensity <= 2) return { label: "Очень слабо", color: "#16a34a" };
+  if (intensity <= 4) return { label: "Слабо", color: "#65a30d" };
+  if (intensity <= 6) return { label: "Умеренно", color: "#d97706" };
+  if (intensity <= 8) return { label: "Сильно", color: "#ea580c" };
+  return { label: "Крайне сильно", color: "#dc2626" };
 }
 
-/** Парсит длительность вида "5–10 минут" в { min, max } или null */
 function parseDuration(duration: string | undefined): { min: number; max: number } | null {
   if (!duration) return null;
   const match = duration.match(/(\d+)\s*[–\-]\s*(\d+)/);
@@ -44,7 +45,7 @@ function parseDuration(duration: string | undefined): { min: number; max: number
   return null;
 }
 
-// ─── Встроенный таймер ─────────────────────────────────────────
+// ─── Timer (with CSS variable theming) ─────────────────────────
 function TimerDisplay({
   duration,
   onClose,
@@ -53,7 +54,6 @@ function TimerDisplay({
   onClose: () => void;
 }) {
   const parsed = parseDuration(duration);
-  const [mode, setMode] = useState<"min" | "mid" | "max">("mid");
   const [timeLeft, setTimeLeft] = useState(0);
   const [totalTime, setTotalTime] = useState(0);
   const [running, setRunning] = useState(false);
@@ -93,13 +93,7 @@ function TimerDisplay({
           if (prev <= 1) {
             setRunning(false);
             playBeep();
-            // confetti on finish
-            confetti({
-              particleCount: 60,
-              spread: 70,
-              origin: { y: 0.6 },
-              colors: ["#6366f1", "#8b5cf6", "#a78bfa"],
-            });
+            confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 }, colors: ["#6366f1", "#8b5cf6", "#a78bfa"] });
             return 0;
           }
           return prev - 1;
@@ -112,15 +106,8 @@ function TimerDisplay({
   }, [running, timeLeft, playBeep]);
 
   const pause = () => setRunning(false);
-  const reset = () => {
-    setRunning(false);
-    setTimeLeft(totalTime);
-  };
-  const close = () => {
-    setRunning(false);
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    onClose();
-  };
+  const reset = () => { setRunning(false); setTimeLeft(totalTime); };
+  const close = () => { setRunning(false); if (intervalRef.current) clearInterval(intervalRef.current); onClose(); };
 
   const progress = totalTime > 0 ? 1 - timeLeft / totalTime : 0;
   const radius = 54;
@@ -134,9 +121,14 @@ function TimerDisplay({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+    <Card className="space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-slate-700">⏱ Таймер</h4>
+        <h4
+          className="text-sm font-semibold"
+          style={{ color: "var(--color-text)" }}
+        >
+          ⏱ Таймер
+        </h4>
         <button onClick={close} className="text-slate-400 hover:text-slate-600 text-sm">✕</button>
       </div>
 
@@ -144,29 +136,30 @@ function TimerDisplay({
       <div className="flex justify-center">
         <div className="relative w-32 h-32">
           <svg width="128" height="128" viewBox="0 0 128 128" className="transform -rotate-90">
-            <circle cx="64" cy="64" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="8" />
+            <circle cx="64" cy="64" r={radius} fill="none" stroke="var(--color-border-light)" strokeWidth="8" />
             <circle
-              cx="64"
-              cy="64"
-              r={radius}
-              fill="none"
-              stroke="url(#timerGradient)"
-              strokeWidth="8"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={offset}
+              cx="64" cy="64" r={radius} fill="none" stroke="url(#timerGrad)"
+              strokeWidth="8" strokeLinecap="round"
+              strokeDasharray={circumference} strokeDashoffset={offset}
               className="transition-all duration-1000 ease-linear"
             />
             <defs>
-              <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#6366f1" />
                 <stop offset="100%" stopColor="#8b5cf6" />
               </linearGradient>
             </defs>
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-slate-900">{formatTime(timeLeft)}</span>
-            <span className="text-xs text-slate-400">{duration}</span>
+            <span
+              className="text-2xl font-bold"
+              style={{ color: "var(--color-text)" }}
+            >
+              {formatTime(timeLeft)}
+            </span>
+            <span className="text-xs" style={{ color: "var(--color-text-tertiary)" }}>
+              {duration}
+            </span>
           </div>
         </div>
       </div>
@@ -174,13 +167,18 @@ function TimerDisplay({
       {/* Presets */}
       {presetTimes && !running && timeLeft === 0 && (
         <div className="flex gap-2 justify-center">
-          <button onClick={() => startTimer(presetTimes.min)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${mode === "min" ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onMouseEnter={() => setMode("min")} onMouseLeave={() => setMode("mid")}>
+          <button onClick={() => startTimer(presetTimes.min)} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-theme"
+            style={{ color: "var(--color-primary)", backgroundColor: "var(--color-primary-light)" }}>
             {parsed!.min} мин
           </button>
-          <button onClick={() => startTimer(presetTimes.mid)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${mode === "mid" ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onMouseEnter={() => setMode("mid")} onMouseLeave={() => setMode("mid")}>
+          <button onClick={() => startTimer(presetTimes.mid)}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-theme"
+            style={{ backgroundColor: "var(--color-surface-secondary)", color: "var(--color-text-secondary)" }}>
             {Math.round((parsed!.min + parsed!.max) / 2)} мин
           </button>
-          <button onClick={() => startTimer(presetTimes.max)} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${mode === "max" ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`} onMouseEnter={() => setMode("max")} onMouseLeave={() => setMode("mid")}>
+          <button onClick={() => startTimer(presetTimes.max)}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium transition-theme"
+            style={{ backgroundColor: "var(--color-surface-secondary)", color: "var(--color-text-secondary)" }}>
             {parsed!.max} мин
           </button>
         </div>
@@ -190,42 +188,28 @@ function TimerDisplay({
       {timeLeft > 0 && (
         <div className="flex gap-2 justify-center">
           {running ? (
-            <button onClick={pause} className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-xs font-medium hover:bg-amber-600 transition-colors">
-              ⏸ Пауза
-            </button>
+            <button onClick={pause}
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-white"
+              style={{ backgroundColor: "#f59e0b" }}>⏸ Пауза</button>
           ) : (
-            <button onClick={() => setRunning(true)} className="px-4 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 transition-colors">
-              ▶ Продолжить
-            </button>
+            <button onClick={() => setRunning(true)}
+              className="px-4 py-1.5 rounded-lg text-xs font-medium text-white"
+              style={{ backgroundColor: "var(--color-primary)" }}>▶ Продолжить</button>
           )}
-          <button onClick={reset} className="px-4 py-1.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-200 transition-colors">
+          <button onClick={reset}
+            className="px-4 py-1.5 rounded-lg text-xs font-medium"
+            style={{ backgroundColor: "var(--color-surface-secondary)", color: "var(--color-text-secondary)" }}>
             ↺ Сброс
           </button>
         </div>
       )}
-    </div>
+    </Card>
   );
-}
-
-// ─── Confetti burst ────────────────────────────────────────────
-function fireConfetti() {
-  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
-  confetti({ ...defaults, particleCount: 50, origin: { x: 0.2, y: 0.6 }, colors: ["#6366f1", "#a78bfa", "#c4b5fd"] });
-  confetti({ ...defaults, particleCount: 50, origin: { x: 0.8, y: 0.6 }, colors: ["#f59e0b", "#fbbf24", "#fde68a"] });
-  setTimeout(() => {
-    confetti({ ...defaults, particleCount: 30, origin: { x: 0.5, y: 0.4 }, colors: ["#10b981", "#34d399", "#6ee7b7"] });
-  }, 300);
 }
 
 // ─── Main Screen ───────────────────────────────────────────────
 export default function SkillsScreen({
-  emotionId,
-  intensity,
-  profile,
-  onBack,
-  onNewSession,
-  onHome,
-  onCalendar,
+  emotionId, intensity, profile, onBack, onNewSession, onHome, onCalendar,
 }: Props) {
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
   const [practicedSkills, setPracticedSkills] = useState<Set<string>>(new Set());
@@ -237,15 +221,9 @@ export default function SkillsScreen({
   const [showTimer, setShowTimer] = useState<string | null>(null);
   const [confettiShown, setConfettiShown] = useState(false);
 
-  // Auto-save session on mount
   useEffect(() => {
     const entry: SessionEntry = {
-      timestamp: Date.now(),
-      profile,
-      emotionId,
-      intensity,
-      practicedSkills: [],
-      feedback: [],
+      timestamp: Date.now(), profile, emotionId, intensity, practicedSkills: [], feedback: [],
     };
     saveSession(entry);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -253,28 +231,23 @@ export default function SkillsScreen({
 
   const emotion = emotions.find((e) => e.id === emotionId);
   const { skills, rationale } = getSkillsForContext(emotionId, intensity, profile);
-  const intensityBadge = getIntensityBadge(intensity);
+  const intSign = getIntensitySign(intensity);
 
-  // Sort skills: favorites first if toggle is on
   const sortedSkills = showFavoritesFirst
-    ? [...skills].sort((a, b) => {
-        const aFav = favorites.includes(a.id) ? 0 : 1;
-        const bFav = favorites.includes(b.id) ? 0 : 1;
-        return aFav - bFav;
-      })
+    ? [...skills].sort((a, b) => { const aF = favorites.includes(a.id) ? 0 : 1; const bF = favorites.includes(b.id) ? 0 : 1; return aF - bF; })
     : skills;
 
   const allPracticed = skills.length > 0 && practicedSkills.size === skills.length;
 
-  // Fire confetti when allPracticed becomes true
   useEffect(() => {
     if (allPracticed && !confettiShown) {
-      fireConfetti();
+      confetti({ particleCount: 50, spread: 360, origin: { x: 0.2, y: 0.6 }, colors: ["#6366f1", "#a78bfa"] });
+      confetti({ particleCount: 50, spread: 360, origin: { x: 0.8, y: 0.6 }, colors: ["#f59e0b", "#fbbf24"] });
       setConfettiShown(true);
     }
   }, [allPracticed, confettiShown]);
 
-  const handleToggle = (skillId: string) => {
+  const toggleExpand = (skillId: string) => {
     setExpandedSkill(expandedSkill === skillId ? null : skillId);
     setShowTimer(null);
   };
@@ -282,11 +255,7 @@ export default function SkillsScreen({
   const handlePracticed = (skillId: string) => {
     setPracticedSkills((prev) => {
       const next = new Set(prev);
-      if (next.has(skillId)) {
-        next.delete(skillId);
-      } else {
-        next.add(skillId);
-      }
+      next.has(skillId) ? next.delete(skillId) : next.add(skillId);
       return next;
     });
   };
@@ -295,33 +264,20 @@ export default function SkillsScreen({
     setCompletedSteps((prev) => {
       const next = { ...prev };
       const steps = new Set(prev[skillId] || []);
-      if (steps.has(stepIndex)) {
-        steps.delete(stepIndex);
-      } else {
-        steps.add(stepIndex);
-      }
+      steps.has(stepIndex) ? steps.delete(stepIndex) : steps.add(stepIndex);
       next[skillId] = steps;
       return next;
     });
 
-    // Check if all steps are completed
     const skill = skills.find((s) => s.id === skillId);
     if (skill) {
-      const currentSteps = completedSteps[skillId] || new Set();
-      const newSteps = new Set(currentSteps);
-      if (newSteps.has(stepIndex)) {
-        newSteps.delete(stepIndex);
-      } else {
-        newSteps.add(stepIndex);
-      }
-      if (newSteps.size === skill.steps.length) {
+      const cur = completedSteps[skillId] || new Set();
+      const newSet = new Set(cur);
+      newSet.has(stepIndex) ? newSet.delete(stepIndex) : newSet.add(stepIndex);
+      if (newSet.size === skill.steps.length) {
         setPracticedSkills((prev) => new Set(prev).add(skillId));
       } else {
-        setPracticedSkills((prev) => {
-          const next = new Set(prev);
-          next.delete(skillId);
-          return next;
-        });
+        setPracticedSkills((prev) => { const n = new Set(prev); n.delete(skillId); return n; });
       }
     }
   };
@@ -336,248 +292,240 @@ export default function SkillsScreen({
     setFavorites(updated);
   };
 
+  const skillStepCounts: Record<string, number> = {};
+  skills.forEach((skill) => { skillStepCounts[skill.id] = (completedSteps[skill.id]?.size) || 0; });
+
   if (!emotion) return null;
 
-  // Compute a per-skill step completion count for use in the list
-  const skillStepCounts: Record<string, number> = {};
-  skills.forEach((skill) => {
-    const steps = completedSteps[skill.id];
-    skillStepCounts[skill.id] = steps ? steps.size : 0;
-  });
-
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-10">
-      <div className="max-w-lg w-full space-y-5">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 transition-colors flex-shrink-0"
-          >
-            ←
-          </button>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Ваши навыки</h1>
-            <p className="text-sm text-slate-500">Подобрано под вашу ситуацию</p>
-          </div>
-          {/* Breadcrumb + Calendar icon */}
-          <div className="ml-auto flex items-center gap-2 text-xs text-slate-400">
-            {onCalendar && (
-              <button
-                onClick={onCalendar}
-                className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sm hover:bg-indigo-50 hover:border-indigo-200 transition-all duration-200"
-                title="Календарь сессий"
-              >
-                📅
-              </button>
-            )}
-            <span className="text-indigo-600 font-medium">🧭 3/3</span>
-          </div>
+    <div>
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
+        <button
+          onClick={onBack}
+          className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-theme hover-lift"
+          style={{
+            backgroundColor: "var(--color-surface)",
+            border: "1px solid var(--color-border)",
+            color: "var(--color-text-secondary)",
+          }}
+          aria-label="Назад"
+        >←</button>
+        <div className="flex-1">
+          <h1 className="text-xl font-bold" style={{ color: "var(--color-text)" }}>Ваши навыки</h1>
+          <p className="text-sm" style={{ color: "var(--color-text-tertiary)" }}>Подобрано под вашу ситуацию</p>
         </div>
+        {onCalendar && (
+          <button onClick={onCalendar}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg transition-theme hover-lift"
+            style={{ backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)" }}
+            title="Календарь">📅</button>
+        )}
+      </div>
 
-        {/* Context Summary */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
-          <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Ваша ситуация
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <span className={`${emotion.color} border text-sm font-medium px-3 py-1 rounded-full`}>
-              {emotion.emoji} {emotion.name}
-            </span>
-            <span className={`${intensityBadge.color} text-sm font-medium px-3 py-1 rounded-full`}>
-              {intensityBadge.label}
-            </span>
-            {profile && (
-              <span className="bg-indigo-100 text-indigo-800 text-sm font-medium px-3 py-1 rounded-full">
-                {profile === "impulsive" ? "🌊" : "🏔️"} {getProfileLabel(profile)}
-              </span>
-            )}
-          </div>
-          {rationale && (
-            <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3 py-2 italic">
-              💬 {rationale}
-            </p>
+      {/* Context Summary */}
+      <Card className="mb-5 animate-fade-in-up">
+        <p className="text-xs uppercase tracking-wider font-semibold mb-2" style={{ color: "var(--color-text-tertiary)" }}>
+          Ваша ситуация
+        </p>
+        <div className="flex flex-wrap gap-2 mb-2">
+          <Badge variant="default">{emotion.emoji} {emotion.name}</Badge>
+          <Badge variant="default">
+            {intSign.label} ({intensity}/10)
+          </Badge>
+          {profile && (
+            <Badge variant="info">
+              {profile === "impulsive" ? "🌊" : "🏔️"} {getProfileLabel(profile)}
+            </Badge>
           )}
         </div>
-
-        {/* Urgency Banner for high intensity */}
-        {intensity >= 8 && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-800">
-            <p className="font-semibold mb-1">🚨 Высокая интенсивность</p>
-            <p>
-              При очень сильных эмоциях начните с первого навыка в списке — он поможет
-              успокоить нервную систему через тело. Остальные используйте после.
-            </p>
-          </div>
+        {rationale && (
+          <p
+            className="text-sm rounded-lg p-3 italic"
+            style={{
+              backgroundColor: "var(--color-surface-secondary)",
+              color: "var(--color-text-secondary)",
+            }}
+          >
+            💬 {rationale}
+          </p>
         )}
+      </Card>
 
-        {/* Skills List */}
-        {sortedSkills.length > 0 ? (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-700">
-                Рекомендованные техники ({skills.length}):
-              </h2>
-              <button
-                onClick={() => setShowFavoritesFirst(!showFavoritesFirst)}
-                className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                  showFavoritesFirst
-                    ? "bg-amber-50 border-amber-300 text-amber-700"
-                    : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
-                }`}
-              >
-                {showFavoritesFirst ? "⭐ Сначала избранные" : "Все"}
-              </button>
-            </div>
-            {sortedSkills.map((skill, index) => (
-              <SkillCard
-                key={skill.id}
-                skill={skill}
-                index={index}
-                isExpanded={expandedSkill === skill.id}
-                isPracticed={practicedSkills.has(skill.id)}
-                isFavorite={favorites.includes(skill.id)}
-                skillRating={ratings[skill.id]}
-                stepCount={skillStepCounts[skill.id] || 0}
-                showTimer={showTimer === skill.id}
-                onToggle={() => handleToggle(skill.id)}
-                onPracticed={() => handlePracticed(skill.id)}
-                onStepToggle={(stepIndex: number) => handleStepToggle(skill.id, stepIndex)}
-                onFeedback={(rating) => handleFeedback(skill.id, rating)}
-                onToggleFavorite={() => handleToggleFavorite(skill.id)}
-                onTimerToggle={() => setShowTimer(showTimer === skill.id ? null : skill.id)}
-              />
-            ))}
+      {/* High intensity warning */}
+      {intensity >= 8 && (
+        <div
+          className="mb-5 p-4 rounded-xl animate-pulse-slow"
+          style={{
+            backgroundColor: "rgba(239, 68, 68, 0.08)",
+            border: "1px solid rgba(239, 68, 68, 0.3)",
+            color: "var(--color-text)",
+          }}
+        >
+          <p className="flex items-start gap-2 text-sm">
+            <span className="flex-shrink-0">🚨</span>
+            <span>
+              <strong>Высокая интенсивность.</strong> Начните с первого навыка — он поможет успокоить
+              нервную систему через тело. Остальные используйте после.
+            </span>
+          </p>
+        </div>
+      )}
+
+      {/* Skills list */}
+      {sortedSkills.length > 0 ? (
+        <div className="space-y-3 mb-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold" style={{ color: "var(--color-text)" }}>
+              Рекомендованные техники ({skills.length})
+            </h3>
+            <button
+              onClick={() => setShowFavoritesFirst(!showFavoritesFirst)}
+              className="text-xs px-3 py-1.5 rounded-full border transition-theme"
+              style={{
+                backgroundColor: showFavoritesFirst ? "var(--color-accent-light)" : "transparent",
+                borderColor: showFavoritesFirst ? "var(--color-accent)" : "var(--color-border)",
+                color: showFavoritesFirst ? "var(--color-accent-text)" : "var(--color-text-secondary)",
+              }}
+            >
+              {showFavoritesFirst ? "⭐ Избранные вверх" : "По порядку"}
+            </button>
           </div>
-        ) : (
-          <div className="bg-slate-50 rounded-2xl p-8 text-center">
-            <p className="text-slate-500">
-              Для данной комбинации навыки не найдены. Попробуйте пройти профилирование.
+
+          {sortedSkills.map((skill, i) => (
+            <SkillCard
+              key={skill.id}
+              skill={skill}
+              index={i}
+              isExpanded={expandedSkill === skill.id}
+              isPracticed={practicedSkills.has(skill.id)}
+              isFavorite={favorites.includes(skill.id)}
+              skillRating={ratings[skill.id]}
+              stepCount={skillStepCounts[skill.id] || 0}
+              showTimer={showTimer === skill.id}
+              onToggle={() => toggleExpand(skill.id)}
+              onPracticed={() => handlePracticed(skill.id)}
+              onStepToggle={(si) => handleStepToggle(skill.id, si)}
+              onFeedback={(r) => handleFeedback(skill.id, r)}
+              onToggleFavorite={() => handleToggleFavorite(skill.id)}
+              onTimerToggle={() => setShowTimer(showTimer === skill.id ? null : skill.id)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-16" style={{ color: "var(--color-text-tertiary)" }}>
+          <p className="text-lg font-medium">Навыки не найдены</p>
+          <p className="text-sm mt-1">Попробуйте пройти профилирование.</p>
+        </div>
+      )}
+
+      {/* Progress */}
+      {skills.length > 0 && practicedSkills.size > 0 && (
+        <div
+          className="mb-5 rounded-xl p-4 text-center animate-fade-in-up"
+          style={{
+            backgroundColor: "var(--color-success-light)",
+            border: "1px solid var(--color-success)",
+          }}
+        >
+          <p className="text-sm font-medium" style={{ color: "var(--color-success-text)" }}>
+            ✅ Отработано {practicedSkills.size} из {skills.length} техник. Отличная работа!
+          </p>
+          {allPracticed && !showEvaluation && (
+            <Button
+              variant="primary"
+              size="md"
+              className="mt-3"
+              onClick={() => setShowEvaluation(true)}
+            >
+              Завершить сессию и оценить
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Evaluation Modal */}
+      {showEvaluation && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <Card className="max-w-sm w-full shadow-2xl space-y-4">
+            <h2 className="text-lg font-bold text-center" style={{ color: "var(--color-text)" }}>
+              Как вам эти техники?
+            </h2>
+            <p className="text-sm text-center" style={{ color: "var(--color-text-tertiary)" }}>
+              Оцените каждый навык от 1 до 5
             </p>
-          </div>
-        )}
-
-        {/* Progress */}
-        {skills.length > 0 && practicedSkills.size > 0 && (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
-            <p className="text-emerald-800 text-sm font-medium">
-              ✅ Вы отработали {practicedSkills.size} из {skills.length} техник. Отличная работа!
-            </p>
-            {allPracticed && !showEvaluation && (
-              <button
-                onClick={() => setShowEvaluation(true)}
-                className="mt-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-semibold py-2.5 px-5 rounded-xl text-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-              >
-                Завершить сессию и оценить
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Self-Evaluation Modal */}
-        {showEvaluation && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-              <h2 className="text-lg font-bold text-slate-900 text-center">
-                Как вам эти техники?
-              </h2>
-              <p className="text-sm text-slate-500 text-center">
-                Оцените каждый навык от 1 до 5
-              </p>
-              <div className="space-y-4">
-                {skills.map((skill) => (
-                  <div key={skill.id} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-700">
-                        {skill.name}
-                      </span>
-                      <div className="flex gap-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            onClick={() => handleFeedback(skill.id, star)}
-                            className={`w-8 h-8 rounded-full text-sm transition-all duration-100 ${
-                              (ratings[skill.id] || 0) >= star
-                                ? "bg-amber-400 text-white scale-110"
-                                : "bg-slate-100 text-slate-400 hover:bg-slate-200"
-                            }`}
-                          >
-                            ★
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+            <div className="space-y-4">
+              {skills.map((skill) => (
+                <div key={skill.id} className="flex items-center justify-between">
+                  <span className="text-sm font-medium" style={{ color: "var(--color-text)" }}>
+                    {skill.name}
+                  </span>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        onClick={() => handleFeedback(skill.id, star)}
+                        className="w-8 h-8 rounded-full text-sm transition-all duration-150 hover-lift"
+                        style={{
+                          backgroundColor:
+                            (ratings[skill.id] || 0) >= star
+                              ? "var(--color-accent)"
+                              : "var(--color-surface-secondary)",
+                          color:
+                            (ratings[skill.id] || 0) >= star
+                              ? "#ffffff"
+                              : "var(--color-text-tertiary)",
+                        }}
+                      >★</button>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <button
-                onClick={onNewSession}
-                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-3 px-4 rounded-xl hover:shadow-md active:scale-[0.98] transition-all duration-200"
-              >
-                Завершить сессию
-              </button>
+                </div>
+              ))}
             </div>
-          </div>
-        )}
-
-        {/* Module Legend */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
-          <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Модули ДБТ в этой сессии
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {[...new Set(skills.map((s) => s.module))].map((mod) => (
-              <span
-                key={mod}
-                className={`${moduleColors[mod]} border text-xs font-medium px-2.5 py-1 rounded-full`}
-              >
-                {moduleIcons[mod]} {skills.find((s) => s.module === mod)?.moduleLabel}
-              </span>
-            ))}
-          </div>
+            <Button variant="primary" size="md" className="w-full" onClick={onNewSession}>
+              Завершить сессию
+            </Button>
+          </Card>
         </div>
+      )}
 
-        {/* Actions */}
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={onNewSession}
-            className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-3.5 px-4 rounded-2xl shadow-lg shadow-indigo-200 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 text-sm"
-          >
-            Другая эмоция
-          </button>
-          <button
-            onClick={onHome}
-            className="bg-white text-slate-700 font-medium py-3.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 transition-all duration-200 text-sm"
-          >
-            На главную
-          </button>
+      {/* Module Legend */}
+      <Card className="mb-5 animate-fade-in-up">
+        <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--color-text-tertiary)" }}>
+          Модули в этой сессии
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {[...new Set(skills.map((s) => s.module))].map((mod) => (
+            <Badge key={mod} variant="default">
+              {moduleIcons[mod]} {skills.find((s) => s.module === mod)?.moduleLabel}
+            </Badge>
+          ))}
         </div>
+      </Card>
 
-        {/* Footer */}
-        <p className="text-center text-xs text-slate-400 pb-4">
-          ДБТ Навигатор · Техники по протоколам Linehan (1993) и Lynch (2018)
-        </p>
+      {/* Actions */}
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <Button variant="primary" size="md" className="w-full" onClick={onNewSession}>
+          Другая эмоция
+        </Button>
+        <Button variant="secondary" size="md" className="w-full" onClick={onHome}>
+          На главную
+        </Button>
       </div>
+
+      {/* Footer */}
+      <p className="text-center text-xs pb-4" style={{ color: "var(--color-text-tertiary)" }}>
+        ДБТ Навигатор · Техники по протоколам Linehan (1993) и Lynch (2018)
+      </p>
     </div>
   );
 }
 
-// ─── SkillCard Component ──────────────────────────────────────
+// ─── SkillCard ──────────────────────────────────────────────────
 function SkillCard({
-  skill,
-  index,
-  isExpanded,
-  isPracticed,
-  isFavorite,
-  skillRating,
-  stepCount,
-  showTimer,
-  onToggle,
-  onPracticed,
-  onStepToggle,
-  onFeedback,
-  onToggleFavorite,
-  onTimerToggle,
+  skill, index, isExpanded, isPracticed, isFavorite, skillRating,
+  stepCount, showTimer, onToggle, onPracticed, onStepToggle, onFeedback,
+  onToggleFavorite, onTimerToggle,
 }: {
   skill: Skill;
   index: number;
@@ -596,201 +544,177 @@ function SkillCard({
 }) {
   const isRated = typeof skillRating === "number";
   const totalSteps = skill.steps.length;
-  const allStepsDone = totalSteps > 0 && stepCount === totalSteps;
-  const hasDuration = !!skill.duration;
-
-  // Duration icon
-  const durationIcon = hasDuration ? "⏱" : "📄";
+  const moduleGradientMap: Record<string, string> = {
+    mindfulness: "linear-gradient(90deg, #6366f1, #8b5cf6)",
+    distress: "linear-gradient(90deg, #ef4444, #f97316)",
+    emotion: "linear-gradient(90deg, #f59e0b, #eab308)",
+    interpersonal: "linear-gradient(90deg, #10b981, #34d399)",
+    "ro-dbt": "linear-gradient(90deg, #8b5cf6, #c084fc)",
+  };
+  const gradient = moduleGradientMap[skill.module] || "linear-gradient(90deg, #6366f1, #8b5cf6)";
 
   return (
     <div
-      className={`bg-white rounded-2xl border-2 shadow-sm transition-all duration-300 hover:shadow-md hover:scale-[1.01] overflow-hidden ${
-        isPracticed ? "border-emerald-300" : "border-slate-100"
-      }`}
+      className="rounded-xl overflow-hidden transition-all duration-300 animate-fade-in-up cursor-pointer hover-lift"
+      style={{
+        backgroundColor: "var(--color-surface)",
+        border: isPracticed ? "2px solid var(--color-success)" : "2px solid var(--color-border)",
+        boxShadow: isExpanded ? "var(--shadow-lg)" : "var(--shadow-sm)",
+      }}
     >
-      {/* Color bar */}
-      <div
-        className={`h-1.5 w-full ${moduleColors[skill.module]} border-0`}
-        style={{ background: skill.module === "mindfulness" ? "#6366f1" : skill.module === "distress" ? "#ef4444" : skill.module === "emotion" ? "#f59e0b" : skill.module === "interpersonal" ? "#10b981" : "#8b5cf6" }}
-      />
+      {/* Color accent bar */}
+      <div className="h-1.5 w-full" style={{ background: gradient }} />
 
-      {/* Card Header */}
-      <div
-        className="p-4 cursor-pointer hover:bg-slate-50/50 transition-colors"
-        onClick={onToggle}
-      >
+      {/* Header */}
+      <div className="p-4" onClick={onToggle}>
         <div className="flex items-start gap-3">
-          {/* Index / Check */}
           <div
-            className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5 ${
-              allStepsDone || isPracticed
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-indigo-100 text-indigo-700"
-            }`}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+            style={{
+              backgroundColor: isPracticed ? "var(--color-success-light)" : "var(--color-primary-light)",
+              color: isPracticed ? "var(--color-success-text)" : "var(--color-primary)",
+            }}
           >
-            {allStepsDone || isPracticed ? "✓" : index + 1}
+            {isPracticed ? "✓" : index + 1}
           </div>
-
           <div className="flex-1 min-w-0">
-            {/* Module badge */}
-            <span
-              className={`${moduleColors[skill.module]} border text-xs font-medium px-2 py-0.5 rounded-full mb-2 inline-block`}
+            <div className="mb-1.5">
+              <Badge variant={
+                skill.module === "mindfulness" ? "info" :
+                skill.module === "distress" ? "warning" :
+                skill.module === "emotion" ? "accent" :
+                skill.module === "interpersonal" ? "success" :
+                "error"
+              } size="sm">
+                {moduleIcons[skill.module]} {skill.moduleLabel}
+              </Badge>
+            </div>
+            <h3
+              className="font-semibold text-sm leading-snug flex items-center gap-1"
+              style={{ color: "var(--color-text)" }}
             >
-              {moduleIcons[skill.module]} {skill.moduleLabel}
-            </span>
-            {/* Skill name */}
-            <h3 className="font-semibold text-slate-900 text-sm leading-snug flex items-center gap-1">
-              {isFavorite && <span className="text-amber-400">⭐</span>}
+              {isFavorite && <span className="text-amber-400">★</span>}
               {skill.name}
             </h3>
-            {/* Short desc */}
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            <p className="text-xs leading-relaxed mt-1" style={{ color: "var(--color-text-secondary)" }}>
               {skill.shortDescription}
             </p>
-            {/* Step progress when expanded */}
-            {isExpanded && totalSteps > 0 && (
-              <p className="text-xs text-indigo-600 font-medium mt-1">
-                {stepCount}/{totalSteps} шагов выполнено
-              </p>
-            )}
           </div>
-
-          {/* Right side: Favorite Star + Duration + Expand */}
-          <div className="flex-shrink-0 flex flex-col items-end gap-1">
-            {/* Favorite Toggle */}
+          <div className="flex-shrink-0 flex flex-col items-end gap-1.5">
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFavorite();
-              }}
-              className={`text-sm transition-all duration-200 hover:scale-125 ${
-                isFavorite ? "text-amber-400 scale-110" : "text-slate-300 hover:text-amber-400"
-              }`}
-              title={isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
-            >
-              {isFavorite ? "★" : "☆"}
-            </button>
-            {/* Duration */}
+              onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
+              className="text-lg transition-transform hover:scale-125"
+              style={{ color: isFavorite ? "var(--color-accent)" : "var(--color-text-tertiary)" }}
+            >{isFavorite ? "★" : "☆"}</button>
             {skill.duration && (
-              <span className="text-xs text-slate-400 whitespace-nowrap">
-                {durationIcon} {skill.duration}
+              <span className="text-xs" style={{ color: "var(--color-text-tertiary)" }}>
+                ⏱ {skill.duration}
               </span>
             )}
-            <span className="text-slate-400 text-sm">{isExpanded ? "▲" : "▼"}</span>
+            <span className="text-sm" style={{ color: "var(--color-text-tertiary)" }}>
+              {isExpanded ? "▲" : "▼"}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Expanded Content with max-height transition */}
+      {/* Expanded */}
       <div
         className={`transition-all duration-300 overflow-hidden ${
-          isExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"
+          isExpanded ? "max-h-[3000px] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         {isExpanded && (
-          <div className="px-4 pb-5 space-y-4 border-t border-slate-100 pt-4">
-            {/* Full Description */}
-            <p className="text-sm text-slate-700 leading-relaxed">{skill.fullDescription}</p>
+          <div className="px-4 pb-5 pt-2 space-y-4" style={{ borderTop: "1px solid var(--color-border-light)" }}>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--color-text-secondary)" }}>
+              {skill.fullDescription}
+            </p>
 
-            {/* Steps with checkboxes */}
+            {/* Steps */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Шаги выполнения
-              </h4>
-              <div className="space-y-2">
-                {skill.steps.map((step, i) => (
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--color-text-tertiary)" }}>
+                Шаги выполнения ({stepCount}/{totalSteps})
+              </p>
+              {skill.steps.map((step, i) => {
+                const done = stepCount > 0 && i < stepCount;
+                return (
                   <div
                     key={i}
-                    className={`flex items-start gap-3 rounded-xl p-3 cursor-pointer transition-colors ${
-                      (stepCount > 0 || isPracticed) && (completedSteps(skill, stepCount, i))
-                        ? "bg-emerald-50 border border-emerald-200"
-                        : "bg-slate-50 hover:bg-slate-100"
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onStepToggle(i);
+                    className="flex items-start gap-3 rounded-xl p-3 cursor-pointer transition-theme"
+                    style={{
+                      backgroundColor: done ? "var(--color-success-light)" : "var(--color-surface-secondary)",
                     }}
+                    onClick={(e) => { e.stopPropagation(); onStepToggle(i); }}
                   >
                     <span
-                      className={`w-5 h-5 rounded flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5 transition-all ${
-                        stepCount > 0 && i < stepCount
-                          ? "bg-emerald-500 text-white"
-                          : "bg-white border-2 border-slate-300 text-slate-300"
-                      }`}
+                      className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold flex-shrink-0"
+                      style={{
+                        backgroundColor: done ? "var(--color-success)" : "transparent",
+                        border: done ? "none" : "2px solid var(--color-border)",
+                        color: done ? "#ffffff" : "var(--color-text-tertiary)",
+                      }}
                     >
-                      {stepCount > 0 && i < stepCount ? "☑" : "☐"}
+                      {done ? "✓" : i + 1}
                     </span>
-                    <p className={`text-sm leading-relaxed ${
-                      stepCount > 0 && i < stepCount ? "text-slate-500 line-through" : "text-slate-700"
-                    }`}>
+                    <p className="text-sm leading-relaxed" style={{ color: done ? "var(--color-text-tertiary)" : "var(--color-text-secondary)" }}>
                       {step}
                     </p>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
             {/* Tip */}
             {skill.tip && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
-                <p className="text-sm text-amber-800">
+              <div
+                className="rounded-xl p-3"
+                style={{
+                  backgroundColor: "var(--color-accent-light)",
+                  border: "1px solid var(--color-accent)",
+                }}
+              >
+                <p className="text-sm" style={{ color: "var(--color-text-secondary)" }}>
                   <span className="font-semibold">💡 Совет:</span> {skill.tip}
                 </p>
               </div>
             )}
 
-            {/* Timer Button */}
-            {hasDuration && (
+            {/* Timer */}
+            {skill.duration && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTimerToggle();
+                onClick={(e) => { e.stopPropagation(); onTimerToggle(); }}
+                className="w-full py-2.5 rounded-xl text-sm font-medium transition-theme"
+                style={{
+                  backgroundColor: showTimer ? "var(--color-primary-light)" : "var(--color-surface-secondary)",
+                  color: showTimer ? "var(--color-primary)" : "var(--color-text-secondary)",
                 }}
-                className={`w-full py-2.5 px-4 rounded-xl font-medium text-sm transition-all duration-200 ${
-                  showTimer
-                    ? "bg-indigo-100 text-indigo-700 border border-indigo-200"
-                    : "bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200"
-                }`}
               >
                 {showTimer ? "✕ Скрыть таймер" : "⏱ Запустить таймер"}
               </button>
             )}
+            {showTimer && skill.duration && <TimerDisplay duration={skill.duration} onClose={onTimerToggle} />}
 
-            {/* Timer Display */}
-            {showTimer && skill.duration && (
-              <TimerDisplay duration={skill.duration} onClose={onTimerToggle} />
-            )}
-
-            {/* Practice Button */}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onPracticed();
-              }}
-              className={`w-full py-3 px-4 rounded-xl font-medium text-sm transition-all duration-200 ${
-                isPracticed
-                  ? "bg-emerald-100 text-emerald-700 border border-emerald-300 hover:bg-emerald-200"
-                  : "bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:shadow-md active:scale-[0.98]"
-              }`}
+            {/* Practice button */}
+            <Button
+              variant={isPracticed ? "secondary" : "primary"}
+              size="md"
+              className="w-full"
+              onClick={() => onPracticed()}
             >
-              {isPracticed ? "✅ Выполнено! Нажмите, чтобы отменить" : "Отметить как выполненное"}
-            </button>
+              {isPracticed ? "✅ Выполнено (отменить)" : "Отметить как выполненное"}
+            </Button>
 
-            {/* Quick Rating */}
+            {/* Quick rating */}
             {isPracticed && !isRated && (
               <div className="flex items-center gap-2 justify-center pt-1">
-                <span className="text-xs text-slate-400">Помогло?</span>
+                <span className="text-xs" style={{ color: "var(--color-text-tertiary)" }}>Помогло?</span>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onFeedback(star);
-                    }}
-                    className="text-lg transition-all duration-100 hover:scale-110"
-                  >
-                    ☆
-                  </button>
+                    onClick={(e) => { e.stopPropagation(); onFeedback(star); }}
+                    className="text-lg transition-transform hover:scale-125"
+                    style={{ color: "var(--color-text-tertiary)" }}
+                  >☆</button>
                 ))}
               </div>
             )}
@@ -799,10 +723,4 @@ function SkillCard({
       </div>
     </div>
   );
-}
-
-// Helper for step visual status (used in the JSX for checkboxes)
-// Since we can't call a function inside JSX well, inline the logic
-function completedSteps(skill: Skill, stepCount: number, i: number): boolean {
-  return stepCount > 0 && i < stepCount;
 }
